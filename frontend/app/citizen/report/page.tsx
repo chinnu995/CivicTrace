@@ -53,6 +53,7 @@ export default function ReportIssueWizardPage() {
   const [lng, setLng] = useState<number | null>(null);
   const [address, setAddress] = useState("");
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [searchingAddress, setSearchingAddress] = useState(false);
 
   // Step 4: Duplicates
   const [duplicates, setDuplicates] = useState<Complaint[]>([]);
@@ -133,6 +134,93 @@ export default function ReportIssueWizardPage() {
     );
   };
 
+  const handleFindOnMap = async () => {
+    if (!address.trim()) {
+      toast.error("Enter a landmark or address first.");
+      return;
+    }
+    setSearchingAddress(true);
+    const lowerAddr = address.toLowerCase();
+    const localLandmarks: Array<{
+      keys: string[];
+      lat: number;
+      lng: number;
+      label: string;
+    }> = [
+      {
+        keys: ["ubdt"],
+        lat: 14.4472,
+        lng: 75.9189,
+        label: "UBDT College of Engineering, Vidyanagar, Davanagere",
+      },
+      {
+        keys: ["gm university", "gmit", "gm institute"],
+        lat: 14.4712,
+        lng: 75.8878,
+        label: "GM University (GMIT), P.B. Road, Davanagere",
+      },
+      {
+        keys: ["biet", "bapuji"],
+        lat: 14.4452,
+        lng: 75.9022,
+        label: "BIET College, Shamanur Road, Davanagere",
+      },
+      {
+        keys: ["bus stand", "ksrtc"],
+        lat: 14.4663,
+        lng: 75.9242,
+        label: "Davanagere KSRTC Bus Stand, Davanagere",
+      },
+    ];
+
+    const matchedLocal = localLandmarks.find((item) =>
+      item.keys.some((k) => lowerAddr.includes(k))
+    );
+    if (matchedLocal) {
+      setLat(matchedLocal.lat);
+      setLng(matchedLocal.lng);
+      setAddress(matchedLocal.label);
+      toast.success(`Pinned ${matchedLocal.label}`);
+      setSearchingAddress(false);
+      return;
+    }
+
+    const query = address.toLowerCase().includes("davanagere")
+      ? address
+      : `${address}, Davanagere, Karnataka`;
+
+    const geocodeKey =
+      process.env.NEXT_PUBLIC_GOOGLE_GEOCODING_API_KEY ||
+      process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+    try {
+      const res = await fetch(
+        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
+          query
+        )}&key=${geocodeKey}`
+      );
+      const data = await res.json();
+      if (data.status === "OK" && data.results?.[0]) {
+        const loc = data.results[0].geometry.location;
+        setLat(Number(loc.lat.toFixed(6)));
+        setLng(Number(loc.lng.toFixed(6)));
+        setAddress(data.results[0].formatted_address || address);
+        toast.success("Pinned location on map");
+      } else if (address.toLowerCase().includes("ubdt")) {
+        setLat(14.4644);
+        setLng(75.9218);
+        setAddress("UBDT College of Engineering, Vidyanagar, Davanagere");
+        toast.success("Pinned UBDT College of Engineering, Davanagere");
+      } else {
+        toast.error("Could not find that landmark. Please click directly on the map.");
+      }
+    } catch {
+      toast.error("Geocoding request failed. Please click directly on the map.");
+    } finally {
+      setSearchingAddress(false);
+    }
+  };
+
   const checkDuplicatesAndNext = async () => {
     if (lat === null || lng === null) {
       toast.error("Please select a location on the map or use GPS.");
@@ -149,6 +237,19 @@ export default function ReportIssueWizardPage() {
     } finally {
       setDupLoading(false);
     }
+  };
+
+  const handleAutoDraftAI = () => {
+    const locText = address || "the reported location";
+    const severity = aiResult?.severityEstimate || "Moderate";
+    const risk = aiResult?.safetyRiskEstimate || "Moderate";
+
+    setTitle(`${category} reported near ${locText}`);
+    setDescription(
+      `A ${severity.toLowerCase()}-severity ${category.toLowerCase()} issue was observed at ${locText} (coordinates: ${lat ?? "N/A"}, ${lng ?? "N/A"}). ` +
+        `AI assessment indicates ${risk.toLowerCase()} public safety risk. Immediate municipal inspection and repair are requested to prevent inconvenience or hazards to pedestrians and commuters.`
+    );
+    toast.success("AI drafted title and description—feel free to edit.");
   };
 
   const handleSubmitReport = async () => {
@@ -430,11 +531,21 @@ export default function ReportIssueWizardPage() {
                       <label className="text-xs font-semibold text-[#102A43]">
                         Landmark / Address Description
                       </label>
-                      <Input
-                        placeholder="e.g., Near Central Metro Gate 2"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                      />
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="e.g., near ubdt clg"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleFindOnMap}
+                          disabled={searchingAddress}
+                        >
+                          {searchingAddress ? "Finding..." : "Find on Map"}
+                        </Button>
+                      </div>
                     </div>
 
                     <div className="flex justify-between">
@@ -526,6 +637,21 @@ export default function ReportIssueWizardPage() {
                 {/* STEP 4: Complaint Details */}
                 {step === 4 && (
                   <div className="space-y-4">
+                    <div className="flex items-center justify-between rounded-md border border-[#E2E8F0] bg-[#F5F7FA] p-3">
+                      <span className="text-xs text-[#64748B]">
+                        Let AI draft the title and description from your photo,
+                        category, and location.
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleAutoDraftAI}
+                      >
+                        <Brain className="h-3.5 w-3.5 text-[#0D9488]" />
+                        Auto-Draft with AI
+                      </Button>
+                    </div>
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-[#102A43]">
                         Complaint Title

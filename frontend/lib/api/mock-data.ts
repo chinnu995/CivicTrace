@@ -121,10 +121,10 @@ export const DEMO_COMPLAINTS: Complaint[] = [
       },
     },
     location: {
-      lat: 28.6315,
-      lng: 77.2167,
-      address: "Outer Circle, Connaught Place, Gate 2",
-      ward: "Ward 44 - Central",
+      lat: 14.4644,
+      lng: 75.9218,
+      address: "UBDT College Road, Vidyanagar, Davanagere",
+      ward: "Ward 12 - Vidyanagar",
       accuracyMeters: 12,
     },
     imageUrl:
@@ -161,8 +161,7 @@ export const DEMO_COMPLAINTS: Complaint[] = [
         attemptNumber: 1,
         beforeImageUrl:
           "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
-        afterImageUrl:
-          "https://images.unsplash.com/photo-1584467541268-b040f83be3fd?auto=format&fit=crop&w=800&q=80",
+        afterImageUrl: "/images/after-pothole.jpg",
         submittedAt: "2026-12-13T17:40:00Z",
         workerId: "usr-wrk-01",
         workerName: "Rajesh Kumar",
@@ -262,10 +261,10 @@ export const DEMO_COMPLAINTS: Complaint[] = [
       },
     },
     location: {
-      lat: 28.628,
-      lng: 77.221,
-      address: "Sector 14 Main Walkway, Opposite Govt School",
-      ward: "Ward 45 - East",
+      lat: 14.4662,
+      lng: 75.9245,
+      address: "MCC B Block Main Road, Davanagere",
+      ward: "Ward 14 - MCC B Block",
       accuracyMeters: 8,
     },
     imageUrl:
@@ -347,10 +346,10 @@ export const DEMO_COMPLAINTS: Complaint[] = [
       },
     },
     location: {
-      lat: 28.6355,
-      lng: 77.2112,
-      address: "Janpath Crossing, Near Municipal Market",
-      ward: "Ward 44 - Central",
+      lat: 14.4618,
+      lng: 75.9192,
+      address: "P.B. Road, Near Shamanur Cross, Davanagere",
+      ward: "Ward 11 - Shamanur",
       accuracyMeters: 15,
     },
     imageUrl:
@@ -413,10 +412,10 @@ export const DEMO_COMPLAINTS: Complaint[] = [
       },
     },
     location: {
-      lat: 28.625,
-      lng: 77.224,
-      address: "Park Lane, Block C",
-      ward: "Ward 46 - South",
+      lat: 14.4685,
+      lng: 75.918,
+      address: "Kuvempu Nagar Park Lane, Davanagere",
+      ward: "Ward 15 - Kuvempu Nagar",
       accuracyMeters: 10,
     },
     imageUrl:

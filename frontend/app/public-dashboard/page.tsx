@@ -170,7 +170,7 @@ export default function PublicDashboardPage() {
                     tick={{ fontSize: 11 }}
                   />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#173B57" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill="#0D9488" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

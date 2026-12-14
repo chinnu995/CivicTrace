@@ -33,6 +33,30 @@ export default function RegisterPage() {
   const router = useRouter();
   const { registerCitizen } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingUser, setPendingUser] = useState<RegisterFormValues | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+
+  const API_BASE =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
+
+  const sendVerificationCode = async (email: string) => {
+    setOtpSending(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/send-code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, purpose: "verification" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send code");
+      toast.success(`Verification code sent to ${email}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to send code");
+    } finally {
+      setOtpSending(false);
+    }
+  };
 
   const {
     register,
@@ -44,13 +68,34 @@ export default function RegisterPage() {
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
+    setPendingUser(data);
+    await sendVerificationCode(data.email);
+  };
+
+  const handleVerifyAndRegister = async () => {
+    if (!pendingUser || !otpCode.trim()) {
+      toast.error("Enter the 6-digit verification code.");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      await registerCitizen(data.name, data.email, data.password);
-      toast.success("Citizen account created successfully");
+      const res = await fetch(`${API_BASE}/api/auth/verify-code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingUser.email, code: otpCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid verification code");
+
+      await registerCitizen(
+        pendingUser.name,
+        pendingUser.email,
+        pendingUser.password
+      );
+      toast.success("Email verified & Citizen account created!");
       router.push("/citizen");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Registration failed");
+      toast.error(err instanceof Error ? err.message : "Verification failed");
     } finally {
       setIsSubmitting(false);
     }
@@ -148,9 +193,44 @@ export default function RegisterPage() {
             <p className="text-xs text-[#DC2626]">{errors.acceptTerms.message}</p>
           )}
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Creating account..." : "Create Citizen Account"}
-          </Button>
+          {pendingUser ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-[#E2E8F0] bg-[#F5F7FA] p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#102A43]">
+                  Enter the 6-digit verification code sent to{" "}
+                  <span className="text-[#0D9488]">{pendingUser.email}</span>
+                </p>
+                <Input
+                  placeholder="Enter 6-digit code"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                />
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    disabled={otpSending}
+                    onClick={() => sendVerificationCode(pendingUser.email)}
+                    className="text-xs font-semibold text-[#0D9488] hover:underline cursor-pointer"
+                  >
+                    {otpSending ? "Sending..." : "Resend Code"}
+                  </button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={isSubmitting}
+                    onClick={handleVerifyAndRegister}
+                  >
+                    {isSubmitting ? "Verifying..." : "Verify & Create Account"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Button type="submit" className="w-full" disabled={otpSending}>
+              {otpSending ? "Sending Verification Code..." : "Create Citizen Account"}
+            </Button>
+          )}
         </form>
 
         <p className="text-center text-xs text-[#64748B]">

@@ -51,7 +51,7 @@ async function request<T>(
 
 // In-memory store for Demo Mode mutations so the UI reflects changes cleanly
 let demoComplaints = [...DEMO_COMPLAINTS];
-let demoDuplicates = [...DEMO_DUPLICATES];
+const demoDuplicates = [...DEMO_DUPLICATES];
 let demoNotifications = [...DEMO_NOTIFICATIONS];
 
 export const civicApi = {
@@ -92,16 +92,28 @@ export const civicApi = {
     if (IS_DEMO_MODE) {
       await new Promise((r) => setTimeout(r, 900));
       const lower = file.name.toLowerCase();
-      let category: IssueCategory = "Pothole";
-      if (lower.includes("light")) category = "Broken streetlight";
-      else if (lower.includes("garbage") || lower.includes("waste"))
+      let category: IssueCategory = "Other";
+      let confidence = 48;
+      if (lower.includes("pothole")) {
+        category = "Pothole";
+        confidence = 91;
+      } else if (lower.includes("light")) {
+        category = "Broken streetlight";
+        confidence = 89;
+      } else if (lower.includes("garbage") || lower.includes("waste")) {
         category = "Garbage accumulation";
-      else if (lower.includes("drain") || lower.includes("water"))
+        confidence = 92;
+      } else if (lower.includes("drain") || lower.includes("water")) {
         category = "Damaged drainage";
+        confidence = 87;
+      } else if (lower.includes("road") || lower.includes("crack")) {
+        category = "Damaged road";
+        confidence = 85;
+      }
 
       return {
         detectedCategory: category,
-        confidence: 91,
+        confidence,
         severityEstimate: "High",
         safetyRiskEstimate: "High",
         observations: [

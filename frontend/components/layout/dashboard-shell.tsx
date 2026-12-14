@@ -50,6 +50,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: "Overview", href: "/citizen", icon: LayoutDashboard },
     { label: "Report an Issue", href: "/citizen/report", icon: PlusCircle },
     { label: "My Reports", href: "/citizen/reports", icon: FileText },
+    { label: "Location Tracker", href: "/citizen/location-tracker", icon: MapPin },
     { label: "Nearby Issues", href: "/citizen/nearby", icon: MapPin },
     { label: "Civic Map", href: "/public-dashboard", icon: Map },
     { label: "Verify Repairs", href: "/citizen/verify", icon: CheckCircle2 },

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera, CheckCircle2 } from "lucide-react";
+import { Camera, CheckCircle2, MapPin } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ProtectedRoute } from "@/components/shared/protected-route";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,26 @@ export default function WorkerUploadEvidencePage() {
   const [selectedId, setSelectedId] = useState(activeCases[0]?.id || "cmp-102");
   const [afterImage, setAfterImage] = useState("");
   const [workNotes, setWorkNotes] = useState("");
+  const [repairLat, setRepairLat] = useState<number | null>(null);
+  const [repairLng, setRepairLng] = useState<number | null>(null);
+
+  const selectedCase = complaints.find((c) => c.id === selectedId);
+
+  const captureGps = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setRepairLat(Number(pos.coords.latitude.toFixed(6)));
+        setRepairLng(Number(pos.coords.longitude.toFixed(6)));
+        toast.success("Repair GPS coordinates captured");
+      },
+      () => toast.error("Unable to capture GPS. Check location permissions."),
+      { timeout: 8000, enableHighAccuracy: false }
+    );
+  };
 
   const uploadMutation = useMutation({
     mutationFn: () =>
@@ -82,6 +102,35 @@ export default function WorkerUploadEvidencePage() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            {selectedCase && (
+              <div className="rounded-lg border border-[#E2E8F0] bg-[#F5F7FA] p-3 space-y-2">
+                <p className="text-xs font-semibold text-[#102A43]">
+                  Reference: Original Before Repair Image
+                </p>
+                <p className="text-[11px] text-[#64748B]">
+                  Capture the same location, similar camera angle, and clearly
+                  show the repaired area.
+                </p>
+                <img
+                  src={selectedCase.imageUrl}
+                  alt="Original Before Repair reference"
+                  className="max-h-40 w-full rounded object-cover border border-[#E2E8F0]"
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={captureGps}>
+                <MapPin className="h-3.5 w-3.5 text-[#0D9488]" />
+                Capture Repair GPS
+              </Button>
+              {repairLat !== null && repairLng !== null && (
+                <span className="font-mono text-xs text-[#64748B]">
+                  {repairLat}, {repairLng}
+                </span>
+              )}
             </div>
 
             <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#CBD5E1] bg-[#F5F7FA] p-6 text-center cursor-pointer">

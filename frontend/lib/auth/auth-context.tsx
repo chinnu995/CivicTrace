@@ -1,6 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { UserProfile, UserRole } from "@/types/civic";
 import { DEMO_USERS } from "@/lib/api/mock-data";
 import { IS_DEMO_MODE } from "@/lib/api/client";
@@ -17,75 +22,102 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const STORAGE_KEY = "civictrace_auth_user";
+const AUTH_CHANGE_EVENT = "civictrace-auth-change";
+
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(AUTH_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(AUTH_CHANGE_EVENT, callback);
+  };
+}
+
+function getSnapshot(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function getServerSnapshot(): string | null {
+  return null;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const rawStored = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
+  );
 
-  useEffect(() => {
+  const user = useMemo<UserProfile | null>(() => {
+    if (!rawStored) return null;
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setUser(JSON.parse(stored));
-      }
+      return JSON.parse(rawStored) as UserProfile;
     } catch {
-      // Ignore storage errors
-    } finally {
-      setIsLoading(false);
+      return null;
     }
-  }, []);
+  }, [rawStored]);
 
   const login = async (
     email: string,
-    _password: string,
+    password: string,
     roleHint?: UserRole
   ): Promise<UserProfile> => {
-    if (IS_DEMO_MODE) {
-      const lower = email.toLowerCase();
-      let resolvedRole: UserRole = roleHint || "citizen";
+    if (!email.trim() || !password) {
+      throw new Error("Email and password are required");
+    }
+    const lower = email.toLowerCase();
+    let resolvedRole: UserRole = roleHint || "citizen";
+    if (!roleHint) {
       if (lower.includes("admin") || lower.includes("municipal")) {
         resolvedRole = "admin";
       } else if (lower.includes("worker") || lower.includes("field")) {
         resolvedRole = "worker";
       }
-      const profile = DEMO_USERS[resolvedRole];
-      setUser(profile);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-      return profile;
     }
-    throw new Error("Live Supabase authentication not yet configured");
+    const baseProfile = DEMO_USERS[resolvedRole];
+    const profile: UserProfile = {
+      ...baseProfile,
+      email: email || baseProfile.email,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+    return profile;
   };
 
   const registerCitizen = async (
     name: string,
     email: string,
-    _password: string
+    password: string
   ): Promise<UserProfile> => {
-    if (IS_DEMO_MODE) {
-      const profile: UserProfile = {
-        id: `usr-${Date.now()}`,
-        name,
-        email,
-        role: "citizen",
-        joinedAt: new Date().toISOString(),
-      };
-      setUser(profile);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-      return profile;
+    if (!name.trim() || !email.trim() || !password) {
+      throw new Error("Name, email, and password are required");
     }
-    throw new Error("Live registration not yet configured");
+    const profile: UserProfile = {
+      id: `usr-${Date.now()}`,
+      name,
+      email,
+      role: "citizen",
+      joinedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+    return profile;
   };
 
   const logout = () => {
-    setUser(null);
     localStorage.removeItem(STORAGE_KEY);
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isLoading,
+        isLoading: false,
         isDemoMode: IS_DEMO_MODE,
         login,
         registerCitizen,

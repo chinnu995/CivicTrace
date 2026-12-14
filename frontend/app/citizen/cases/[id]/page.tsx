@@ -4,7 +4,7 @@ import React, { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, MapPin, RotateCcw } from "lucide-react";
+import { CheckCircle2, MapPin, Printer, RotateCcw } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ProtectedRoute } from "@/components/shared/protected-route";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ function CitizenCaseDetailContent() {
   const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
+  const [rejectionCategory, setRejectionCategory] = useState("Problem not resolved");
   const [reopenReason, setReopenReason] = useState("");
 
   const { data: complaint, isLoading } = useQuery({
@@ -52,7 +53,11 @@ function CitizenCaseDetailContent() {
 
   const reopenMutation = useMutation({
     mutationFn: () =>
-      civicApi.updateComplaintStatus(params.id, "Reopened", reopenReason),
+      civicApi.updateComplaintStatus(
+        params.id,
+        "Reopened",
+        `${rejectionCategory}: ${reopenReason}`
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["complaint", params.id] });
       queryClient.invalidateQueries({ queryKey: ["complaints"] });
@@ -102,15 +107,26 @@ function CitizenCaseDetailContent() {
                     {formatDateTime(complaint.createdAt)}
                   </p>
                 </div>
-                <div className="text-xs text-[#64748B]">
-                  <p>
-                    <strong>Department:</strong>{" "}
-                    {complaint.departmentName || "Pending Assignment"}
-                  </p>
-                  <p>
-                    <strong>Supporting Citizens:</strong>{" "}
-                    {complaint.supportingReportsCount}
-                  </p>
+                <div className="text-xs text-[#64748B] space-y-2">
+                  <div>
+                    <p>
+                      <strong>Department:</strong>{" "}
+                      {complaint.departmentName || "Pending Assignment"}
+                    </p>
+                    <p>
+                      <strong>Supporting Citizens:</strong>{" "}
+                      {complaint.supportingReportsCount}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.print()}
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Download PDF Report
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -201,11 +217,30 @@ function CitizenCaseDetailContent() {
           variant="destructive"
           isLoading={reopenMutation.isPending}
         >
-          <Textarea
-            placeholder="Describe what remains unresolved..."
-            value={reopenReason}
-            onChange={(e) => setReopenReason(e.target.value)}
-          />
+          <div className="space-y-3">
+            <select
+              value={rejectionCategory}
+              onChange={(e) => setRejectionCategory(e.target.value)}
+              className="h-9 w-full rounded-md border border-[#E2E8F0] bg-white px-3 text-sm"
+            >
+              <option value="Problem not resolved">Problem not resolved</option>
+              <option value="Wrong location">Wrong location</option>
+              <option value="Incomplete repair">Incomplete repair</option>
+              <option value="Incorrect repair photograph">
+                Incorrect repair photograph
+              </option>
+              <option value="Poor repair quality">Poor repair quality</option>
+              <option value="Problem occurred again">
+                Problem occurred again
+              </option>
+              <option value="Other reason">Other reason</option>
+            </select>
+            <Textarea
+              placeholder="Provide additional details..."
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+            />
+          </div>
         </ConfirmDialog>
       </DashboardShell>
     </ProtectedRoute>
